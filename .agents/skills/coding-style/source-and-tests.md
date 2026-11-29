@@ -22,3 +22,9 @@ describe('Test addressList', () => {
 ```
 
 Use numbered `it` cases (`01:`, `02:`, etc.) when a module has multiple behavior examples. Keep test names behavior-focused.
+
+Inspect package scripts and CI before choosing verification commands. Run the relevant existing checks, including browser checks when affected, and report an unwired runner as a verification gap. When adding a new check, connect it to the normal package and CI path so future changes run it automatically.
+
+## One-off scripts
+
+Put script parameters in editable constants at the top of the file so the script can run directly from an editor without command-line arguments.
