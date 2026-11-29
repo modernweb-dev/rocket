@@ -51,9 +51,6 @@
     "start": "npx rocket start",
     "build": "rm -rf dist && npx rocket build",
     "build:start": "npx http-server dist -o",
-    "ai:do": "node scripts/codex-issue-loop.js",
-    "ai:do-loop": "node scripts/codex-issue-loop.js --max 6",
-    "ai:check": "node scripts/codex-issue-loop.js --dry-run",
     "lint": "eslint . --ignore-pattern .gitignore && prettier \"**/*.{ts,js,json,md}\" --check --ignore-path .gitignore --ignore-path .prettierignore",
     "format": "eslint . --ignore-pattern .gitignore --fix && prettier \"**/*.{ts,js,json,md}\" --write --ignore-path .gitignore --ignore-path .prettierignore",
     "types": "wireit",
@@ -179,7 +176,6 @@
       "files": [
         "exports/**/*",
         "src/**/*",
-        "scripts/**/*.js",
         "!src/**/*.test-browser.js"
       ],
       "output": []
