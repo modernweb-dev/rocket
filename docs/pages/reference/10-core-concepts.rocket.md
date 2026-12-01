@@ -194,8 +194,9 @@ are ordered. The same Page tree powers layout menus and previous/next links.
 ## Builds And Adapters
 
 Markdown Pages and concrete JavaScript Pages build to static output by default. Pages with
-`config.render: 'server'` need a production adapter. Parameterized JavaScript Pages also need
-`render: 'server'` until Rocket has an API for enumerating static params.
+`config.render: 'server'` need a production adapter. Parameterized JavaScript Pages build to static
+output when they export `staticParams` to enumerate their route params; otherwise they need
+`render: 'server'`.
 
 The static build writes files to `dist/`. Adapters, such as the Netlify adapter, may also write
 platform-specific output for request-time routes.

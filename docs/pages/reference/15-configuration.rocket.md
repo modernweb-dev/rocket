@@ -387,8 +387,8 @@ image capture.
 Default Social Preview Images are generated for configured concrete Pages and generated paginated
 archive Page variants. Each generated archive URL uses its concrete public path, such as
 `/blog/2/`, for canonical metadata, Social Preview Template data, the image fingerprint, and the
-emitted image metadata. Parameterized Pages remain excluded until Rocket has a static params Module
-that can enumerate their public URLs.
+emitted image metadata. Parameterized Pages are excluded, including Pages that enumerate their
+output documents with `staticParams`.
 
 Standalone Demo URLs are excluded from Default Social Preview Image generation by default. They are
 focused child documents for inspecting one demo, not separate Page entries with their own social
@@ -590,8 +590,8 @@ export const config = {
 You can use either option independently, or combine them when a Page should be hidden from both the
 Sitemap and menus.
 
-Parameterized Pages are excluded until Rocket has a static params Module that can enumerate their
-public URLs. Standalone Demo URLs are also excluded; the parent Markdown Page remains eligible.
+Parameterized Pages join the Sitemap only when they export `staticParams`; each enumerated output
+path is listed. Standalone Demo URLs are excluded; the parent Markdown Page remains eligible.
 
 Enable the Robots File when you want `rocket build` to emit `dist/robots.txt`:
 

@@ -66,8 +66,9 @@ export const config = {
 };
 ```
 
-Parameterized JavaScript Pages need `render: 'server'` today because Rocket does not yet have a
-static params enumeration API.
+Parameterized JavaScript Pages need `render: 'server'` only when their route param values are not
+known at build time. Otherwise, export `staticParams` to build them as static documents; see
+[Static params for parameterized Pages](/reference/pages#static-params-for-parameterized-pages).
 
 ## Build output
 

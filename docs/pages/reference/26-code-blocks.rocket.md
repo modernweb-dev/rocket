@@ -60,9 +60,9 @@ export const siteName = 'Rocket';
 Use `label="..."` in the fence metadata:
 
 ````markdown
-```js label="rocket.config.js"
+```js label="rocket-config.js"
 export default {
-  rootDir: 'docs',
+  includeGlobs: ['docs/pages/**/*.rocket.{md,js}'],
 };
 ```
 ````
@@ -71,9 +71,9 @@ Rocket renders the Code Block through `<rocket-code-block>`, shows the label in 
 a small language badge derived from the Markdown language. Labeled Code Blocks keep the copy button
 in the header.
 
-```js label="rocket.config.js"
+```js label="rocket-config.js"
 export default {
-  rootDir: 'docs',
+  includeGlobs: ['docs/pages/**/*.rocket.{md,js}'],
 };
 ```
 

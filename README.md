@@ -89,7 +89,7 @@ Skill. It also adds npm scripts when the names are available:
     "build": "rocket build"
   },
   "dependencies": {
-    "@rocket/js": "^0.1.0"
+    "@rocket/js": "^0.3.1"
   }
 }
 ```
@@ -181,7 +181,7 @@ browser JavaScript is only emitted for loading strategies you choose.
 
 ## Status and docs
 
-Rocket is currently in **public alpha** at `0.1.x`. APIs can change before `1.0.0`;
+Rocket is currently in **public alpha** at `0.3.x`. APIs can change before `1.0.0`;
 breaking changes are documented through changesets and release notes.
 
 - [Start With AI](https://rocket.modern-web.dev/setup/build-with-ai/)
