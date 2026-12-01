@@ -55,7 +55,7 @@ under `.agents/skills/rocket/SKILL.md`:
     "build": "rocket build"
   },
   "dependencies": {
-    "@rocket/js": "^0.1.0"
+    "@rocket/js": "^0.3.1"
   }
 }
 ```

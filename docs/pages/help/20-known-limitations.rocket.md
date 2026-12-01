@@ -49,6 +49,13 @@ documentation, but the public APIs can still change before `1.0.0`.
 - Rocket is not a React, Astro, Eleventy, or VitePress replacement for teams that primarily want
   those tools' conventions and ecosystems.
 
+## Deployment
+
+- The [Cloudflare Adapter](/cloudflare-adapter) deploys static Rocket Pages next to your own
+  Worker, but does not support server-rendered Pages yet: Pages with `render: 'server'` make
+  `rocket build` fail. Use the [Netlify Adapter](/netlify-adapter) when Pages must render at
+  request time.
+
 ## Ecosystem maturity
 
 - The plugin ecosystem is intentionally small.

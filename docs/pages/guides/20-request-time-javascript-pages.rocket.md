@@ -124,8 +124,8 @@ Static JavaScript Pages are rendered once per concrete `config.path`. Do not mak
 depend on query strings, because a static build does not generate separate files for query variants.
 If a Request Demo needs query-specific output, point it at a Page with `render: 'server'`.
 
-Add `render: 'server'` when the Page needs request-time behavior or when the path contains route
-parameters:
+Add `render: 'server'` when the Page needs request-time behavior, such as query-specific output, or
+when it has route parameters whose values are only known at request time:
 
 ```js label="Server-rendered Page config"
 export const config = {
@@ -135,8 +135,9 @@ export const config = {
 };
 ```
 
-Parameterized JavaScript Pages need `render: 'server'` today because Rocket does not yet have a
-static params enumeration API.
+When the full set of route param values is known at build time, a parameterized JavaScript Page can
+stay static instead: export `staticParams` to enumerate its output documents. See
+[Static params for parameterized Pages](/reference/pages#static-params-for-parameterized-pages).
 
 ## Share Request Data
 
