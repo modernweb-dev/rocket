@@ -3,7 +3,18 @@
 /** @typedef {import('@rocket/js/types.js').JavaScriptPageResult} JavaScriptPageResult */
 /** @typedef {import('@rocket/js/types.js').JsPage} JsPage */
 /** @typedef {import('@rocket/js/types.js').JsPageContext} JsPageContext */
-/** @typedef {(components: Components) => string | Promise<string>} ParseComponents */
+/**
+ * @typedef {((components: Components) => string | Promise<string>) & {
+ *   hydrationSupportSpecifier?: string;
+ * }} ParseComponents
+ */
+/**
+ * @typedef {{
+ *   _hydrationScript?: string;
+ *   _hydrationSupportSpecifier?: string;
+ *   _hasBrowserLoadedComponents?: boolean;
+ * }} ComponentPageData
+ */
 
 /**
  * @param {{
@@ -61,8 +72,7 @@ function normalizeJavaScriptPageBody(module, { parseComponents }) {
   const pageBody = /** @type {JsPage} */ (body);
   /** @type {(request: Request, context: JsPageContext) => Promise<JavaScriptPageResult>} */
   const renderHydratedJavaScriptPage = async (request, { params, pageData, adapterContext }) => {
-    pageData._hasBrowserLoadedComponents = hasBrowserLoadedComponents(components);
-    pageData._hydrationScript = await parseComponents(components);
+    await applyComponents(pageData, components, parseComponents);
     return pageBody(request, { params, pageData, adapterContext });
   };
   return renderHydratedJavaScriptPage;
@@ -78,13 +88,37 @@ function normalizeMarkdownPageContent(rawModule, { parseComponents }) {
   if (!parseComponents || typeof contentFn !== 'function' || !components) {
     return contentFn;
   }
-  /** @type {(pageData: { _hydrationScript?: string; _hasBrowserLoadedComponents?: boolean }, layout: unknown) => Promise<unknown>} */
+  /** @type {(pageData: ComponentPageData, layout: unknown) => Promise<unknown>} */
   const renderMarkdownPage = async (pageData, layout) => {
-    pageData._hasBrowserLoadedComponents = hasBrowserLoadedComponents(components);
-    pageData._hydrationScript = await parseComponents(components);
+    await applyComponents(pageData, components, parseComponents);
     return contentFn(pageData, layout);
   };
   return renderMarkdownPage;
+}
+
+/**
+ * @param {ComponentPageData} pageData
+ * @param {Components} components
+ * @param {ParseComponents} parseComponents
+ */
+async function applyComponents(pageData, components, parseComponents) {
+  pageData._hasBrowserLoadedComponents = hasBrowserLoadedComponents(components);
+  pageData._hydrationScript = await parseComponents(components);
+  // Server-rendered Lit components need hydration support before any client code defines them.
+  pageData._hydrationSupportSpecifier = hasServerRenderedComponents(components)
+    ? parseComponents.hydrationSupportSpecifier
+    : undefined;
+}
+
+/**
+ * @param {Components} components
+ */
+function hasServerRenderedComponents(components) {
+  return Object.values(components).some(
+    component =>
+      component.loading === 'server' ||
+      (typeof component.loading === 'string' && component.loading.startsWith('hydrate:')),
+  );
 }
 
 /**

@@ -471,6 +471,29 @@ describe('Test document helper', () => {
       error => error === renderError,
     );
   });
+
+  it('20: loads Hydration Support in its own module script before the Page client code', async () => {
+    const pageData = new PageData(makePageRegistry(), { title: 'Hydrated' }, '/hydrated');
+    pageData._clientCode = "import 'page-dependency';";
+    pageData._hydrationScript = "import {HydrationLoader} from '/hydrationLoader.js';";
+    pageData._hydrationSupportSpecifier = '/hydrationLoader.js';
+
+    const body = await ssrRender(document(pageData, html`<main>Body</main>`, { menu: false }));
+
+    assert.match(
+      body,
+      /<script type="module">import "\/hydrationLoader\.js";<\/script><script type="module">import 'page-dependency';/,
+    );
+  });
+
+  it('21: omits Hydration Support when the Page has no server-rendered components', async () => {
+    const pageData = new PageData(makePageRegistry(), { title: 'Client only' }, '/client');
+    pageData._clientCode = "import 'page-dependency';";
+
+    const body = await ssrRender(document(pageData, html`<main>Body</main>`, { menu: false }));
+
+    assert.equal(body.match(/<script type="module">/g)?.length, 1);
+  });
 });
 
 /**

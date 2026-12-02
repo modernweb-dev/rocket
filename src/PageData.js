@@ -36,6 +36,8 @@ export class PageData {
     this._pageTree = undefined;
     this._clientCode = '';
     this._hydrationScript = '';
+    /** @type {string | undefined} */
+    this._hydrationSupportSpecifier = undefined;
     /** @type {boolean} */
     this._hasBrowserLoadedComponents = false;
     /** @type {Map<string, import('@rocket/js/types.js').NormalizedIconLibraryConfig>} */
@@ -91,8 +93,21 @@ export class PageData {
     if (!this._clientCode && !this._hydrationScript) {
       return '';
     }
+    // Lit hydrates a server-rendered element only when hydration support was evaluated before
+    // LitElement. Static imports in the client code evaluate before any of its statements, so
+    // hydration support gets its own module script, which runs before the next one starts.
+    const hydrationSupport = this._hydrationSupportSpecifier
+      ? '<script type="module">import ' +
+        JSON.stringify(this._hydrationSupportSpecifier) +
+        ';</script>'
+      : '';
     return unsafeHTML(
-      '<script type="module">' + this._clientCode + ';' + this._hydrationScript + '</script>',
+      hydrationSupport +
+        '<script type="module">' +
+        this._clientCode +
+        ';' +
+        this._hydrationScript +
+        '</script>',
     );
   }
 
