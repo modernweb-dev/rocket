@@ -3,6 +3,9 @@
  * Modified version of https://github.com/modernweb-dev/rocket/blob/packages/engine/src/hydration/HydrationLoader.js
  * Runs on: client
  */
+// Must stay the first import: Lit installs hydration support only into a LitElement that is
+// evaluated after it. Pages import this module ahead of their client code for that reason.
+import '@lit-labs/ssr-client/lit-element-hydrate-support.js';
 import { evaluate } from './evaluate.js';
 import { extractStrategies } from './extractStrategies.js';
 
@@ -325,7 +328,8 @@ export class HydrationLoader {
 
   async setup() {
     if (this.isSetup === false) {
-      await import('@lit-labs/ssr-client/lit-element-hydrate-support.js');
+      // Fallback for a LitElement that was evaluated before this module, for example by a
+      // layout script: patch it now so later upgrades still hydrate.
       await applyLitElementHydrateSupport();
       this.isSetup = true;
     }

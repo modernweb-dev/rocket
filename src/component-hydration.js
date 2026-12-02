@@ -3,6 +3,7 @@
  * @typedef {Record<string, CustomElementConstructor>} ComponentModule
  * @typedef {(file: string) => Promise<ComponentModule>} LoadComponentModule
  * @typedef {(file: string) => string} ResolveBrowserImport
+ * @typedef {((components: Components) => Promise<string>) & { hydrationSupportSpecifier: string }} ParseComponents
  */
 
 /**
@@ -12,7 +13,9 @@
  *   resolveBrowserImport: ResolveBrowserImport;
  *   hydrationLoaderSpecifier: string;
  * }} options
- * @returns {(components: Components) => Promise<string>}
+ * @returns {ParseComponents} Generates a Page's component loading code. Its
+ *   `hydrationSupportSpecifier` names the browser module that installs Lit hydration support,
+ *   which is the Hydration Loader.
  */
 export function createComponentHydration({
   customElementsRegistry,
@@ -20,7 +23,8 @@ export function createComponentHydration({
   resolveBrowserImport,
   hydrationLoaderSpecifier,
 }) {
-  return async function parseComponents(components) {
+  /** @param {Components} components */
+  async function parseComponents(components) {
     const serverOnlyComponents = [];
     const clientComponents = [];
     const hydratedComponents = [];
@@ -90,7 +94,9 @@ export function createComponentHydration({
       ].join('\n');
     }
     return clientCode;
-  };
+  }
+
+  return Object.assign(parseComponents, { hydrationSupportSpecifier: hydrationLoaderSpecifier });
 }
 
 /**

@@ -212,6 +212,7 @@ export const advancedButton = () => 'advanced';
         clientCode,
         /import \{HydrationLoader\} from '\/assets\/live\/hydrationLoader\.js';/,
       );
+      assert.equal(parseComponents.hydrationSupportSpecifier, '/assets/live/hydrationLoader.js');
       assert.match(
         clientCode,
         /'hydrated-element': \{getter: \(\) => import\('\/assets\/live\/live-elements\.js'\)\.then\(m => m\.HydratedElement\),\n {8}strategy: "onVisible"\},/,

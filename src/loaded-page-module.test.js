@@ -6,7 +6,7 @@ import {
   normalizeMarkdownPageModule,
 } from './loaded-page-module.js';
 
-/** @typedef {{ _hydrationScript?: string; _hasBrowserLoadedComponents?: boolean }} TestPageData */
+/** @typedef {{ _hydrationScript?: string; _hydrationSupportSpecifier?: string; _hasBrowserLoadedComponents?: boolean }} TestPageData */
 /** @typedef {{ params?: Record<string, string>; pageData: TestPageData; adapterContext?: unknown }} TestPageContext */
 
 describe('Test loadedPageModule', () => {
@@ -264,6 +264,45 @@ describe('Test loadedPageModule', () => {
 
     assert.equal(pageData._hasBrowserLoadedComponents, false);
     assert.equal(pageData._hydrationScript, '');
+  });
+
+  it('10: records the Hydration Support module only for server-rendered Registered Components', async () => {
+    const parseComponents = Object.assign(async () => '/* hydration */', {
+      hydrationSupportSpecifier: '/hydrationLoader.js',
+    });
+    /**
+     * @param {import('@rocket/js/types.js').Components} components
+     */
+    async function renderWith(components) {
+      /** @type {TestPageData} */
+      const pageData = {};
+      const loadedPageModule = normalizeLoadedPageModule({
+        kind: 'markdown',
+        module: { components, contentFn: () => 'rendered' },
+        parseComponents,
+      });
+      if (
+        loadedPageModule.kind !== 'markdown' ||
+        typeof loadedPageModule.contentFn !== 'function'
+      ) {
+        assert.fail('expected executable Markdown Page content function');
+      }
+      await loadedPageModule.contentFn(pageData, () => 'layout');
+      return pageData._hydrationSupportSpecifier;
+    }
+
+    assert.equal(
+      await renderWith({ 'a-b': { file: './A.js', className: 'A', loading: 'hydrate:onVisible' } }),
+      '/hydrationLoader.js',
+    );
+    assert.equal(
+      await renderWith({ 'a-b': { file: './A.js', className: 'A', loading: 'server' } }),
+      '/hydrationLoader.js',
+    );
+    assert.equal(
+      await renderWith({ 'a-b': { file: './A.js', className: 'A', loading: 'client' } }),
+      undefined,
+    );
   });
 });
 
