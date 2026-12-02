@@ -111,6 +111,9 @@ with an empty table of contents unless they assign one.
 
 `pageData.clientCode` is generated browser module code for `js client`, `js demo`, client-loaded
 Registered Components, and hydrated Registered Components.
+When the Page has server-rendered Registered Components, `pageData.clientCode` starts with its own
+module script that loads Lit hydration support, so a `js client` import of a server-rendered
+element hydrates its markup instead of rendering it a second time.
 
 `pageData.addIconReferences(iconReferences)` adds extra Icon References to the Page's Icon Manifest
 for browser-created `rocket-icon` elements. Use Page config for static references; use this method

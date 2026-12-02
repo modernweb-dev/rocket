@@ -65,14 +65,8 @@ export class RocketBuild {
       throw new Error('Missing Config');
     }
 
-    const { port1 } = new MessageChannel();
-
     // register must be AFTER the config is read
-    register('../markdownHook.js', {
-      parentURL: import.meta.url,
-      data: { port: port1 },
-      transferList: [port1],
-    });
+    registerMarkdownHook();
 
     process.env.ENVIRONMENT = 'BUILD';
 
@@ -680,4 +674,24 @@ function previewResponseBody(body) {
  */
 function errorMessage(error) {
   return error instanceof Error ? error.message : String(error);
+}
+
+let markdownHookRegistered = false;
+
+/**
+ * Registers the Markdown import hook once per process. Every registration adds a hook to the
+ * chain, and a second Markdown hook rejects the Markdown files the first one already compiled,
+ * so building again in the same process would fail.
+ */
+function registerMarkdownHook() {
+  if (markdownHookRegistered) {
+    return;
+  }
+  const { port1 } = new MessageChannel();
+  register('../markdownHook.js', {
+    parentURL: import.meta.url,
+    data: { port: port1 },
+    transferList: [port1],
+  });
+  markdownHookRegistered = true;
 }
