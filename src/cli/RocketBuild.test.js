@@ -5,6 +5,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -14,6 +15,7 @@ import puppeteer from 'puppeteer-core';
 import { render } from '@lit-labs/ssr';
 import { collectResult } from '@lit-labs/ssr/lib/render-result.js';
 import { tmpdir } from 'node:os';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 import { html } from 'lit';
@@ -2717,6 +2719,113 @@ export default function iconsPage(request, { pageData }) {
     }
   });
 
+  it('50: hydrates server-rendered Lit components that a Page client script imports first', async () => {
+    const projectRoot = mkdtempSync(path.join(tmpdir(), 'rocket-hydrate-order-build-'));
+    const originalCwd = process.cwd();
+    const probePackage = path.join(projectRoot, 'node_modules/hydration-probe');
+    mkdirSync(path.join(projectRoot, 'docs'), { recursive: true });
+    linkProjectNodeModules(projectRoot);
+    mkdirSync(probePackage, { recursive: true });
+    writeFileSync(
+      path.join(probePackage, 'package.json'),
+      JSON.stringify({ name: 'hydration-probe', type: 'module', exports: './index.js' }),
+    );
+    writeFileSync(
+      path.join(probePackage, 'index.js'),
+      `
+import { LitElement, html } from 'lit';
+
+export class HydrationProbe extends LitElement {
+  render() {
+    return html\`<span data-probe>probe</span>\`;
+  }
+}
+
+if (!customElements.get('hydration-probe')) {
+  customElements.define('hydration-probe', HydrationProbe);
+}
+      `,
+    );
+    // The client script defines the server-rendered element before the Hydration Loader
+    // runs, like a Page that imports a module which imports the element.
+    writeFileSync(
+      path.join(projectRoot, 'docs/index.rocket.md'),
+      [
+        '```js server',
+        "export const config = { path: '/', metadata: { title: 'Hydration order' }, menu: false };",
+        "import { document } from '@rocket/js/layout-helper.js';",
+        'export const components = {',
+        "  'hydration-probe': {",
+        `    file: ${JSON.stringify(pathToFileURL(path.join(probePackage, 'index.js')).href)},`,
+        "    className: 'HydrationProbe',",
+        "    loading: 'hydrate:onVisible',",
+        '  },',
+        '};',
+        'export const layout = pageData => document(pageData, pageData.content, { menu: false });',
+        '```',
+        '',
+        '```js client',
+        "import 'hydration-probe';",
+        '```',
+        '',
+        '<hydration-probe></hydration-probe>',
+        '',
+      ].join('\n'),
+    );
+    /** @type {any} */
+    const build = new RocketBuild();
+    build.cli = {
+      config: {
+        includeGlobs: ['docs/**/*.rocket.md'],
+        excludeRegex: [],
+        /** @param {any} config */
+        adjustDevServerConfig(config) {
+          return config;
+        },
+      },
+    };
+
+    process.chdir(projectRoot);
+    /** @type {import('node:http').Server | undefined} */
+    let server;
+    /** @type {import('puppeteer-core').Browser | undefined} */
+    let browser;
+    try {
+      await build.build();
+
+      const builtHtml = readFileSync('dist/index.html', 'utf8');
+      assert.match(builtHtml, /<hydration-probe><template shadowroot(mode)?="open"/);
+
+      server = await serveDirectory(path.join(projectRoot, 'dist'));
+      const address = /** @type {import('node:net').AddressInfo} */ (server.address());
+      browser = await puppeteer.launch(await createSocialPreviewBrowserLaunchOptions());
+      const page = await browser.newPage();
+      /** @type {string[]} */
+      const pageErrors = [];
+      page.on('pageerror', error => pageErrors.push(String(error)));
+      await page.goto(`http://127.0.0.1:${address.port}/`, { waitUntil: 'networkidle0' });
+
+      const probeCount = await page.evaluate(async () => {
+        await customElements.whenDefined('hydration-probe');
+        const probe = /** @type {any} */ (globalThis.document.querySelector('hydration-probe'));
+        await probe.updateComplete;
+        return probe.shadowRoot.querySelectorAll('[data-probe]').length;
+      });
+
+      assert.deepEqual(pageErrors, []);
+      assert.equal(
+        probeCount,
+        1,
+        'Expected the server-rendered template to hydrate, not render twice',
+      );
+    } finally {
+      await browser?.close();
+      server?.close();
+      process.chdir(originalCwd);
+      rmSync(projectRoot, { recursive: true, force: true });
+    }
+  });
+
   it('40: emits Page Feed output for archive Pages with a feed export', async () => {
     const projectRoot = mkdtempSync(path.join(tmpdir(), 'rocket-feed-build-'));
     const originalCwd = process.cwd();
@@ -3102,6 +3211,29 @@ export default async function homePage(_request, { pageData }) {
 /**
  * @returns {import('@rocket/js/types.js').Page}
  */
+/**
+ * Makes the Rocket package and its dependencies resolvable from a temporary project, the way an
+ * installed `@rocket/js` would be.
+ *
+ * @param {string} projectRoot
+ */
+function linkProjectNodeModules(projectRoot) {
+  const packageRoot = fileURLToPath(new URL('../../', import.meta.url));
+  const nodeModules = path.join(projectRoot, 'node_modules');
+  mkdirSync(path.join(nodeModules, '@rocket'), { recursive: true });
+  symlinkSync(packageRoot, path.join(nodeModules, '@rocket/js'), 'dir');
+  for (const entry of readdirSync(path.join(packageRoot, 'node_modules'))) {
+    if (entry.startsWith('.') || entry === '@rocket') {
+      continue;
+    }
+    symlinkSync(
+      path.join(packageRoot, 'node_modules', entry),
+      path.join(nodeModules, entry),
+      'dir',
+    );
+  }
+}
+
 /**
  * @param {string} root
  * @returns {Promise<import('node:http').Server>}
