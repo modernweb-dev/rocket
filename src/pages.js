@@ -446,9 +446,13 @@ function ignoreFn(exclude) {
     }
     for (const pattern of exclude) {
       if (typeof pattern === 'string') {
-        if (path.includes(pattern)) return true;
+        if (path.includes(pattern)) {
+          return true;
+        }
       } else {
-        if (pattern.test(path)) return true;
+        if (pattern.test(path)) {
+          return true;
+        }
       }
     }
     return false;

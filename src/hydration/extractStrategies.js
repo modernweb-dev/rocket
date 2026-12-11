@@ -69,16 +69,13 @@ export function extractStrategies(input) {
   for (const [i, part] of parts.entries()) {
     const type = part.includes('(') ? part.substring(0, part.indexOf('(')) : part;
     switch (type) {
-      // global events
-      case 'onClientLoad':
+      case 'onClientLoad': // global events
       case 'onClick':
       case 'onFocus':
-      // element events               eslint fall through
-      case 'onHover':
+      case 'onHover': // element events
       case 'onMedia':
       case 'onVisible':
-      // modifiers                    eslint fall through
-      case 'onIdle':
+      case 'onIdle': // modifiers
       case 'onDelay':
         result.strategies.push(getStrategy(part, type));
         parts[i] = `{{${templatePartsIndex}}}`;
