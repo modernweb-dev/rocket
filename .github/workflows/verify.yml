@@ -2,47 +2,83 @@ name: Verify changes
 
 on:
   pull_request:
+  # Runs on main fill the dependency and Wireit caches that pull requests start from.
   push:
-    branches:
-      - main
+    branches: [main]
 
 permissions:
   contents: read
   pull-requests: read
 
+concurrency:
+  group: verify-${{ github.ref }}
+  # A newer push to a pull request supersedes the run in progress.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  verify-linux:
-    name: Verify linux
+  lint:
+    timeout-minutes: 15
+    name: Linting
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        node-version: [24.x]
     steps:
-      - uses: google/wireit@setup-github-actions-caching/v2
-      - uses: actions/checkout@v7
+      - name: Checkout Repo
+        uses: actions/checkout@v7
 
-      - name: Setup Node ${{ matrix.node-version }}
-        uses: actions/setup-node@v7
-        with:
-          node-version: ${{ matrix.node-version }}
-          cache: 'npm'
-          cache-dependency-path: package-lock.json
+      - uses: ./.github/actions/setup
 
-      - name: Dependency review
-        if: github.event_name == 'pull_request'
-        uses: actions/dependency-review-action@v4
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Lint
+      - name: Linting
         run: npm run lint
 
-      - name: Test
+  types:
+    timeout-minutes: 15
+    name: Validating Types
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup
+
+      - name: Validating Types
+        run: npm run types
+
+  test:
+    timeout-minutes: 15
+    name: Running Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup
+
+      - name: Running Tests
         run: npm run test
+
+  test-wrangler:
+    timeout-minutes: 15
+    name: Testing the newest Wrangler
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup
 
       # The lockfile tests the lowest Wrangler in the peer range; this tests the newest one.
       - name: Test the cloudflare adapter with the newest Wrangler in its peer range
         run: |
           npm install --no-save "wrangler@$(node -p "require('./package.json').peerDependencies.wrangler")"
           node --test src/adapters/cloudflare.test.js
+
+  dependencies:
+    timeout-minutes: 15
+    if: github.event_name == 'pull_request'
+    name: Reviewing Dependencies
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@v7
+
+      - name: Dependency review
+        uses: actions/dependency-review-action@v4

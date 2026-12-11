@@ -1,0 +1,40 @@
+name: Setup
+description: Node.js, dependencies and Wireit caching for a job.
+
+runs:
+  using: composite
+  steps:
+    - name: Setup Node.js
+      uses: actions/setup-node@v7
+      with:
+        node-version-file: .nvmrc
+        # The installed tree is cached below instead.
+        package-manager-cache: false
+
+    # Restoring the installed tree is far faster than `npm ci`, which spends most of its time
+    # unpacking packages and running their install scripts.
+    - name: Restore installed dependencies
+      id: dependencies
+      uses: actions/cache/restore@v6
+      with:
+        path: |
+          node_modules
+        key: dependencies-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.nvmrc', 'package-lock.json') }}
+
+    - name: Install Dependencies
+      if: steps.dependencies.outputs.cache-hit != 'true'
+      shell: bash
+      run: npm ci
+
+    # Saved right after the install, so no later step can change the tree before it is cached and a
+    # failing job still leaves a cache behind.
+    - name: Cache installed dependencies
+      if: steps.dependencies.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: |
+          node_modules
+        key: ${{ steps.dependencies.outputs.cache-primary-key }}
+
+    # Set up GitHub Actions caching for Wireit.
+    - uses: google/wireit@setup-github-actions-caching/v2

@@ -51,8 +51,8 @@
     "start": "npx rocket start",
     "build": "rm -rf dist && npx rocket build",
     "build:start": "npx http-server dist -o",
-    "lint": "eslint . --ignore-pattern .gitignore && prettier \"**/*.{ts,js,json,md}\" --check --ignore-path .gitignore --ignore-path .prettierignore",
-    "format": "eslint . --ignore-pattern .gitignore --fix && prettier \"**/*.{ts,js,json,md}\" --write --ignore-path .gitignore --ignore-path .prettierignore",
+    "lint": "oxlint && oxfmt --check \"**/*.{ts,js,json,md}\"",
+    "format": "oxlint --fix && oxfmt \"**/*.{ts,js,json,md}\"",
     "types": "wireit",
     "test": "wireit",
     "test:browser": "wireit",
@@ -95,23 +95,15 @@
   },
   "devDependencies": {
     "@changesets/cli": "^3.0.3",
-    "@eslint/eslintrc": "^3.3.7",
-    "@eslint/js": "^10.0.1",
     "@open-wc/testing": "^5.0.0",
     "@types/hast": "^3.0.5",
     "@types/mdast": "^4.0.4",
     "@types/node": "^24.19.2",
-    "@typescript-eslint/eslint-plugin": "^8.72.2",
-    "@typescript-eslint/parser": "^8.72.2",
     "@web/test-runner": "^1.0.1",
-    "eslint": "^10.15.0",
-    "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-no-only-tests": "^3.4.0",
-    "globals": "^17.14.0",
     "netlify-cli": "^27.19.0",
-    "prettier": "^3.10.1",
-    "prettier-plugin-packagejson": "^3.1.0",
-    "typescript-eslint": "^8.72.2",
+    "oxfmt": "^0.81.0",
+    "oxlint": "^1.97.0",
     "vfile": "^6.0.3",
     "wireit": "^0.15.0",
     "wrangler": "^4.162.0"
@@ -126,12 +118,6 @@
   },
   "engines": {
     "node": ">=22"
-  },
-  "prettier": {
-    "arrowParens": "avoid",
-    "printWidth": 100,
-    "singleQuote": true,
-    "trailingComma": "all"
   },
   "wireit": {
     "deploy": {
