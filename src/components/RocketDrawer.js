@@ -82,7 +82,9 @@ export class RocketDrawer extends LitElement {
    * @param {any} ev
    */
   _onDocClick(ev) {
-    if (!this.open) return;
+    if (!this.open) {
+      return;
+    }
     const path = ev.composedPath();
     const dlg = this.shadowRoot?.getElementById('rd-dialog');
     const invoker = this.shadowRoot?.querySelector('slot[name="invoker"]');
@@ -91,11 +93,15 @@ export class RocketDrawer extends LitElement {
     const clickOnInvoker =
       path.includes(invoker) ||
       path.some((/** @type {{ assignedSlot: Element | null | undefined; }} */ n) => {
-        if (n?.assignedSlot && n.assignedSlot === invoker) return true;
+        if (n?.assignedSlot && n.assignedSlot === invoker) {
+          return true;
+        }
         return false;
       });
 
-    if (!clickInsideDialog && !clickOnInvoker) this.close();
+    if (!clickInsideDialog && !clickOnInvoker) {
+      this.close();
+    }
   }
 
   close() {

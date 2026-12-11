@@ -770,8 +770,8 @@ function extractHeadings() {
     const match = node.tagName.match(/h([1-6])/);
     const text = /** @type {string} */ (
       node.properties['link-text'] ||
-        node.children.find(child => child.type === 'text')?.value ||
-        ''
+      node.children.find(child => child.type === 'text')?.value ||
+      ''
     );
     if (match) {
       const id = node.properties?.id;
