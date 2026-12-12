@@ -126,6 +126,27 @@ The default config includes:
 
 For all config fields, see [Configuration](/reference/configuration).
 
+## Local HTTPS
+
+Set `http2: true` in `adjustDevServerConfig` to serve Pages over HTTPS. Point `sslKey` and
+`sslCert` at a private key and a certificate for `localhost` that your browser trusts.
+Keep the private key outside the project directory.
+
+```js label="rocket-config.js"
+export default {
+  includeGlobs: ['docs/**/*.rocket.{md,js}'],
+  adjustDevServerConfig: config => ({
+    ...config,
+    http2: true,
+    sslKey: '../certs/localhost-key.pem',
+    sslCert: '../certs/localhost.pem',
+  }),
+};
+```
+
+Paths are relative to the directory where you run `rocket start`. Restart the dev server and
+open `https://localhost:8888/` if you use the default port.
+
 ## Non-page requests
 
 The dev server serves Public Assets from `public/` at their root-relative URLs. A file at

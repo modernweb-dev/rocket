@@ -738,6 +738,54 @@ export default function homePage(request, { pageData }) {
       rmSync(projectRoot, { recursive: true, force: true });
     }
   });
+
+  it('11: renders a Page with ordinary request headers over HTTP/2', async t => {
+    const projectRoot = mkdtempSync(path.join(tmpdir(), 'rocket-http2-'));
+    const originalCwd = process.cwd();
+    const { port1, port2 } = new MessageChannel();
+    t.after(() => {
+      port2.close();
+      process.chdir(originalCwd);
+      rmSync(projectRoot, { recursive: true, force: true });
+    });
+    process.chdir(projectRoot);
+    writeFileSync(
+      'index.rocket.js',
+      `
+export const config = { path: '/', render: 'server' };
+
+export default function homePage(request) {
+  return new Response([request.method, request.url, request.headers.get('accept-language')].join(' '));
+}
+      `,
+    );
+    register('./markdownHook.js', {
+      parentURL: import.meta.url,
+      data: { port: port1 },
+      transferList: [port1],
+    });
+    const plugin = createRocketPlugin(['index.rocket.js'], [], port2, { watch: false });
+    assert.ok(plugin.serverStart && plugin.serve);
+    await plugin.serverStart(/** @type {any} */ ({}));
+
+    const context = {
+      header: {
+        ':method': 'GET',
+        ':scheme': 'https',
+        ':authority': 'rocket.test',
+        ':path': '/?view=full',
+        accept: 'text/html',
+        'accept-language': 'de',
+      },
+      method: 'GET',
+      origin: 'https://rocket.test',
+      path: '/',
+      url: '/?view=full',
+    };
+    const result = await plugin.serve(/** @type {any} */ (context));
+    assert.ok(result && typeof result === 'object');
+    assert.equal(result.body, 'GET https://rocket.test/?view=full de');
+  });
 });
 
 /**
