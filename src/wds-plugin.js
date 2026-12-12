@@ -309,6 +309,10 @@ function webRequestFromContext(context) {
 function webHeadersFromContext(context) {
   const headers = new Headers();
   for (const [name, value] of Object.entries(context.header)) {
+    // HTTP/2 pseudo-headers describe the request method and URL and are invalid in Fetch Headers.
+    if (name.startsWith(':')) {
+      continue;
+    }
     if (Array.isArray(value)) {
       for (const entry of value) {
         headers.append(name, entry);
